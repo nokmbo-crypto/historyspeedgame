@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한국사 스피드 퀴즈 - 수업용</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* 입력창에서는 텍스트 선택 허용 */
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        /* 전자칠판/프로젝터용 초대형 반응형 키워드 폰트 */
+        .quiz-word-text {
+            font-size: clamp(3.2rem, 8.5vw, 7.5rem);
+            line-height: 1.15;
+            word-break: keep-all;
+        }
+        /* 부드러운 전환 애니메이션 */
+        .word-pop {
+            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0.4; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        /* 점수 증가 팝 애니메이션 */
+        .score-bump {
+            animation: scoreBump 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes scoreBump {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+        /* 타이머 30초 이하 경고 깜빡임 */
+        @keyframes pulseUrgent {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .timer-urgent {
+            animation: pulseUrgent 1s infinite ease-in-out;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- 상단 공통 헤더 -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-sm z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xl shadow-sm">
+                史
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-800 leading-tight">
+                    한국사 스피드 퀴즈
+                </h1>
+                <p class="text-xs text-slate-500 hidden sm:block">국왕 · 정책 · 사건 중심 핵심 키워드</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-2.5">
+            <!-- 점수 초기화 버튼 (키워드 데이터는 유지하고 점수/시간만 초기화) -->
+            <button id="btn-reset-scores" type="button" title="모둠별 점수와 시간 기록만 초기화합니다 (편집한 키워드 유지)"
+                class="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition active:scale-95">
+                <span>🔄</span>
+                <span>점수 초기화</span>
+            </button>
+
+            <!-- 퀴즈 편집 버튼 -->
+            <button id="btn-open-editor" type="button"
+                class="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs sm:text-sm transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span>퀴즈 편집</span>
+            </button>
+
+            <!-- 전체 화면 토글 버튼 -->
+            <button id="btn-fullscreen" type="button"
+                class="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm transition active:scale-95 shadow-sm">
+                <svg id="icon-fs-enter" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <svg id="icon-fs-exit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+                </svg>
+                <span id="text-fullscreen" class="hidden sm:inline">전체 화면</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 1. 첫 화면: 모둠(팀) 선택 화면                                          -->
+    <!-- ===================================================================== -->
+    <main id="screen-home" class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10">
+        <div class="text-center mb-8 sm:mb-10">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm mb-2">
+                모둠을 선택하면 퀴즈 화면으로 이동합니다
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                도전할 모둠 버튼을 눌러주세요!
+            </h2>
+        </div>
+
+        <!-- 7개 모둠 카드 그리드 -->
+        <div id="team-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <!-- JS로 1~7번 모둠 카드 동적 생성 -->
+        </div>
+
+        <div class="mt-8 text-center text-xs sm:text-sm text-slate-500 flex flex-wrap items-center justify-center gap-4">
+            <span id="home-word-count-guide" class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                각 모둠별 맞춤형 핵심 한국사 키워드 구성
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                전 시대 키워드 무작위 혼합 배치
+            </span>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 2. 퀴즈 진행 화면                                                      -->
+    <!-- ===================================================================== -->
+    <main id="screen-quiz" class="hidden flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-8 py-4 sm:py-6 justify-between">
+        
+        <!-- 퀴즈 상단 컨트롤 바: 모둠 정보 + 타이머 + 실시간 정답 수 & 설정 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-center bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm">
+            
+            <!-- 좌측: 현재 모둠 표시 & 돌아가기 -->
+            <div class="lg:col-span-4 flex items-center justify-between lg:justify-start gap-3">
+                <button id="btn-back-home" type="button"
+                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>모둠 선택</span>
+                </button>
+
+                <div class="flex items-center gap-2.5">
+                    <span id="quiz-team-number" class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-sm">
+                        1
+                    </span>
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 leading-none">현재 도전 모둠</div>
+                        <div id="quiz-team-name" class="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
+                            역사쌤
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 중앙: 타이머 디스플레이 및 조작 버튼 -->
+            <div class="lg:col-span-4 flex flex-wrap items-center justify-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+                <!-- 시간 표시 (클릭 시 시간 설정 열림) -->
+                <button id="btn-timer-display" type="button" title="클릭하여 제한 시간 변경"
+                    class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-white transition cursor-pointer">
+                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timer-text" class="font-mono text-2xl sm:text-3xl font-black tracking-wider text-slate-800">
+                        03:00
+                    </span>
+                </button>
+
+                <!-- 시작 / 일시정지 / 초기화 버튼 -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-timer-start" type="button"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition active:scale-95 shadow-sm">
+                        시작
+                    </button>
+                    <button id="btn-timer-pause" type="button"
+                        class="hidden px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm transition active:scale-95 shadow-sm">
+                        일시정지
+                    </button>
+                    <button id="btn-timer-reset" type="button"
+                        class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm transition active:scale-95">
+                        초기화
+                    </button>
+                    <button id="btn-timer-setting" type="button" title="타이머 시간 설정"
+                        class="p-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 우측: 실시간 정답 카운트 + 부가 옵션 + 문제 진행도 -->
+            <div class="lg:col-span-4 flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                <!-- 실시간 정답 수 배지 -->
+                <div id="live-score-box" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-700 font-black text-base sm:text-xl flex items-center gap-1.5 shadow-2xs">
+                    <span>⭕ 정답</span>
+                    <span id="live-score-count" class="text-emerald-600 text-xl sm:text-2xl">0</span>
+                    <span class="text-sm font-bold text-emerald-600">개</span>
+                </div>
+
+                <!-- 효과음 토글 -->
+                <button id="btn-sound-toggle" type="button" title="종료 및 정답 알림음 켜기/끄기"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold flex items-center justify-center transition">
+                    <span id="sound-icon">🔊</span>
+                </button>
+
+                <!-- 난이도 뱃지 표시 토글 (기본 숨김) -->
+                <button id="btn-difficulty-toggle" type="button"
+                    class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+                    난이도: 숨김
+                </button>
+
+                <!-- 문제 번호 진행 카운터 -->
+                <div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 font-black text-sm sm:text-base">
+                    <span id="quiz-current-idx">1</span>
+                    <span class="text-indigo-300 mx-0.5">/</span>
+                    <span id="quiz-total-count">20</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 타이머 시간 커스텀 설정 패널 (접이식) -->
+        <div id="timer-settings-panel" class="hidden mt-3 bg-white p-3.5 rounded-2xl border border-indigo-200 shadow-md flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-slate-500 mr-1">빠른 시간 설정:</span>
+                <button type="button" data-preset="60" class="preset-time-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-xs transition">1분</button>
+                <button type="button" data-preset="120" class="preset-time-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-xs transition">2분</button>
+                <button type="button" data-preset="180" class="preset-time-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-xs transition">3분 (기본)</button>
+                <button type="button" data-preset="240" class="preset-time-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-xs transition">4분</button>
+                <button type="button" data-preset="300" class="preset-time-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-xs transition">5분</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-500">직접 입력:</span>
+                <input id="input-custom-min" type="number" min="0" max="59" value="3" class="w-14 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold text-sm">
+                <span class="text-xs font-bold text-slate-600">분</span>
+                <input id="input-custom-sec" type="number" min="0" max="59" value="0" class="w-14 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold text-sm">
+                <span class="text-xs font-bold text-slate-600">초</span>
+                <button id="btn-apply-custom-time" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+                    적용
+                </button>
+            </div>
+        </div>
+
+        <!-- 진행 바 -->
+        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden my-3 sm:my-4">
+            <div id="quiz-progress-bar" class="bg-indigo-600 h-full transition-all duration-300 rounded-full" style="width: 5%;"></div>
+        </div>
+
+        <!-- 중앙 메인 키워드 카드 -->
+        <div id="quiz-card-container" class="flex-1 flex flex-col items-center justify-center bg-white rounded-3xl border-2 border-slate-200 shadow-lg p-6 sm:p-12 my-1 relative min-h-[280px] sm:min-h-[380px]">
+            
+            <!-- 상단 메타 정보 (문제 번호, 패스 카운트 및 선택적 난이도 뱃지) -->
+            <div class="absolute top-5 sm:top-7 left-6 sm:left-8 right-6 sm:right-8 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span id="card-badge-number" class="px-3.5 py-1 rounded-full bg-slate-100 text-slate-600 font-extrabold text-sm sm:text-base">
+                        제시어 #1
+                    </span>
+                    <span id="card-badge-pass" class="hidden px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm">
+                        패스 0회
+                    </span>
+                </div>
+
+                <span id="card-badge-difficulty" class="hidden px-3.5 py-1 rounded-full font-extrabold text-xs sm:text-sm">
+                    난이도: 중
+                </span>
+            </div>
+
+            <!-- 초대형 키워드 텍스트 -->
+            <div id="quiz-word-display" class="quiz-word-text font-black text-slate-900 text-center tracking-tight px-2 select-none">
+                위화도 회군
+            </div>
+
+            <!-- 타임오버 배너 (0초 도달 시 표시 + 결과 확인 버튼) -->
+            <div id="time-over-banner" class="hidden mt-6 flex flex-col items-center gap-3">
+                <div class="px-6 py-2.5 rounded-2xl bg-rose-600 text-white font-black text-lg sm:text-2xl shadow-md animate-bounce">
+                    ⏰ 제한 시간이 종료되었습니다!
+                </div>
+                <button id="btn-finish-timeover" type="button"
+                    class="px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base sm:text-lg shadow-lg transition active:scale-95">
+                    📊 최종 점수 확정 및 결과 보기
+                </button>
+            </div>
+
+            <!-- 하단 키보드 단축키 안내 -->
+            <div class="absolute bottom-4 text-xs text-slate-400 hidden sm:flex items-center gap-4">
+                <span><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">Backspace</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">Z</kbd> 되돌리기</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">P</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">↓</kbd> 패스</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">→</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-mono">Space</kbd> 정답</span>
+            </div>
+        </div>
+
+        <!-- 하단 네비게이션 버튼 (↩ 되돌리기 / ⏭ 패스 / ⭕ 정답!) -->
+        <div class="grid grid-cols-12 gap-3 sm:gap-5 mt-4 sm:mt-5">
+            <!-- 1. 되돌리기 버튼 (3칸) -->
+            <button id="btn-undo-action" type="button"
+                class="col-span-4 sm:col-span-3 flex items-center justify-center gap-1.5 sm:gap-2 py-4 sm:py-5 px-3 sm:px-5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-300 font-black text-base sm:text-xl shadow-sm transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none">
+                <span>↩</span>
+                <span>되돌리기</span>
+            </button>
+
+            <!-- 2. 패스 버튼 (4칸) -->
+            <button id="btn-pass-word" type="button"
+                class="col-span-4 sm:col-span-4 flex items-center justify-center gap-1.5 sm:gap-2 py-4 sm:py-5 px-3 sm:px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base sm:text-2xl shadow-md transition active:scale-[0.98]">
+                <span>⏭</span>
+                <span>패스</span>
+            </button>
+
+            <!-- 3. 정답 버튼 (5칸) -->
+            <button id="btn-correct-word" type="button"
+                class="col-span-4 sm:col-span-5 flex items-center justify-center gap-1.5 sm:gap-2.5 py-4 sm:py-5 px-3 sm:px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg sm:text-2xl shadow-md transition active:scale-[0.98]">
+                <span>⭕</span>
+                <span id="text-correct-word">정답!</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 3. 모둠 게임 종료 결과 모달                                            -->
+    <!-- ===================================================================== -->
+    <div id="modal-result" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-8 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 text-4xl flex items-center justify-center mx-auto mb-4 shadow-xs">
+                🏆
+            </div>
+            <div id="result-team-label" class="text-sm font-extrabold text-indigo-600 mb-1">
+                1모둠 · 역사쌤
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mb-5">
+                퀴즈 도전 완료!
+            </h3>
+
+            <!-- 점수 및 소요 시간 요약 박스 -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-4 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 mb-6">
+                <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-2xs">
+                    <div class="text-xs font-bold text-slate-400 mb-1">최종 정답 점수</div>
+                    <div class="text-3xl sm:text-4xl font-black text-emerald-600">
+                        <span id="result-score-num">0</span><span class="text-lg font-extrabold text-slate-500 ml-0.5">점</span>
+                    </div>
+                    <div id="result-total-sub" class="text-xs font-bold text-slate-400 mt-1">총 20문제 중</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-2xs">
+                    <div class="text-xs font-bold text-slate-400 mb-1">소요 시간</div>
+                    <div id="result-elapsed-time" class="text-3xl sm:text-4xl font-black text-indigo-600 font-mono">
+                        00:00
+                    </div>
+                    <div id="result-pass-sub" class="text-xs font-bold text-slate-400 mt-1">패스 0회</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="btn-result-retry" type="button"
+                    class="flex-1 py-3.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base transition">
+                    다시 도전하기
+                </button>
+                <button id="btn-result-home" type="button"
+                    class="flex-1 py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm sm:text-base shadow-md transition">
+                    모둠 선택 화면으로
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 4. 퀴즈 편집 모달                                                      -->
+    <!-- ===================================================================== -->
+    <div id="modal-editor" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            
+            <!-- 모달 헤더 -->
+            <div class="px-5 sm:px-7 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-black text-slate-900">퀴즈 키워드 편집</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">모둠별 키워드를 수정·추가·삭제한 후 하단의 <b>[수정 내용 저장]</b>을 눌러주세요.</p>
+                </div>
+                <button id="btn-close-editor" type="button" class="p-2 rounded-xl hover:bg-slate-200 text-slate-500 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 7개 모둠 선택 탭 -->
+            <div id="editor-tabs" class="flex overflow-x-auto border-b border-slate-200 bg-white px-4 pt-3 gap-1.5 shrink-0">
+                <!-- JS로 7개 탭 동적 렌더링 -->
+            </div>
+
+            <!-- 새 단어 추가 입력 영역 -->
+            <div class="px-5 sm:px-7 py-3.5 bg-indigo-50/60 border-b border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                <div class="flex-1 flex items-center gap-2">
+                    <input id="input-new-word" type="text" placeholder="새 한국사 키워드 입력 (예: 홍경래의 난)"
+                        class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm sm:text-base font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select id="select-new-difficulty" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="하">난이도: 하</option>
+                        <option value="중" selected>난이도: 중</option>
+                        <option value="상">난이도: 상</option>
+                    </select>
+                </div>
+                <button id="btn-add-word" type="button"
+                    class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition active:scale-95 shrink-0">
+                    + 단어 추가
+                </button>
+            </div>
+
+            <!-- 현재 선택된 모둠 통계 요약 바 -->
+            <div class="px-5 sm:px-7 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between text-xs font-bold text-slate-600 shrink-0">
+                <span id="editor-team-summary">총 20개 단어 (상 3 · 중 14 · 하 3)</span>
+                <span class="text-slate-400">입력칸을 클릭하여 바로 글자를 수정할 수 있습니다</span>
+            </div>
+
+            <!-- 단어 리스트 스크롤 영역 -->
+            <div id="editor-word-list" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-2.5 bg-slate-50/50">
+                <!-- JS로 현재 탭의 단어 목록 렌더링 -->
+            </div>
+
+            <!-- 모달 푸터 (초기화 / 기존데이터 불러오기 / 취소 / 저장) -->
+            <div class="px-5 sm:px-7 py-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-import-v4" type="button"
+                        class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs sm:text-sm transition active:scale-95">
+                        기존(v4) 키워드 불러오기
+                    </button>
+                    <button id="btn-restore-default" type="button"
+                        class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition active:scale-95">
+                        초기 기본 데이터(20개) 복원
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2.5 ml-auto">
+                    <button id="btn-cancel-editor" type="button"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                        닫기
+                    </button>
+                    <button id="btn-save-editor" type="button"
+                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm transition active:scale-95">
+                        수정 내용 저장
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 확인/알림 모달 (alert / confirm 대체용) -->
+    <div id="modal-dialog" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-6">
+            <h4 id="dialog-title" class="text-lg font-black text-slate-900 mb-2">알림</h4>
+            <p id="dialog-message" class="text-sm text-slate-600 leading-relaxed mb-6"></p>
+            <div id="dialog-buttons" class="flex justify-end gap-2.5">
+                <!-- 동적 버튼 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 메시지 -->
+    <div id="toast-notification" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm opacity-0 pointer-events-none transition-opacity duration-300 z-[70]">
+        저장되었습니다!
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JavaScript 애플리케이션 로직                                           -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * 1. 초기 기본 데이터 정의 (중학교 한국사 교육과정 기반: 선사시대 ~ 1945년 8·15 광복)
+         */
+        const DEFAULT_QUIZ_DATA = [
+            {
+                id: 1,
+                name: "역사쌤",
+                words: [
+                    { text: "전민변정도감", difficulty: "상" },
+                    { text: "균역법", difficulty: "중" },
+                    { text: "임오군란", difficulty: "상" },
+                    { text: "거란의 3차 침입", difficulty: "중" },
+                    { text: "3·1 운동", difficulty: "하" },
+                    { text: "토지 조사 사업", difficulty: "중" },
+                    { text: "관료전 지급", difficulty: "중" },
+                    { text: "청산리 전투", difficulty: "중" },
+                    { text: "임진왜란", difficulty: "하" },
+                    { text: "갑신정변", difficulty: "중" },
+                    { text: "독립협회", difficulty: "중" },
+                    { text: "동학 농민 운동", difficulty: "중" },
+                    { text: "통리기무아문", difficulty: "중" },
+                    { text: "신민회", difficulty: "중" },
+                    { text: "계유정난", difficulty: "중" },
+                    { text: "병자호란", difficulty: "하" },
+                    { text: "5·30 운동", difficulty: "중" },
+                    { text: "대동법", difficulty: "중" },
+                    { text: "정미7조약", difficulty: "상" },
+                    { text: "홍건적 침입", difficulty: "중" }
+                ]
+            },
+            {
+                id: 2,
+                name: "사랑해요",
+                words: [
+                    { text: "과전법", difficulty: "상" },
+                    { text: "호패법", difficulty: "중" },
+                    { text: "을미사변", difficulty: "중" },
+                    { text: "서희의 외교 담판", difficulty: "중" },
+                    { text: "고조선", difficulty: "하" },
+                    { text: "치안 유지법", difficulty: "중" },
+                    { text: "별무반 편성", difficulty: "중" },
+                    { text: "병인양요", difficulty: "중" },
+                    { text: "광복", difficulty: "하" },
+                    { text: "정묘호란", difficulty: "중" },
+                    { text: "신간회", difficulty: "중" },
+                    { text: "화백 회의", difficulty: "중" },
+                    { text: "훈련도감 설치", difficulty: "중" },
+                    { text: "경국대전 완성", difficulty: "중" },
+                    { text: "의열단", difficulty: "중" },
+                    { text: "갑오개혁", difficulty: "하" },
+                    { text: "105인 사건", difficulty: "상" },
+                    { text: "홍경래의 난", difficulty: "중" },
+                    { text: "살수대첩", difficulty: "상" },
+                    { text: "비변사 설치", difficulty: "중" }
+                ]
+            },
+            {
+                id: 3,
+                name: "우리반",
+                words: [
+                    { text: "정여립의 모역", difficulty: "상" },
+                    { text: "붕당 정치", difficulty: "중" },
+                    { text: "신미양요", difficulty: "중" },
+                    { text: "천리장성 축조", difficulty: "중" },
+                    { text: "강화도 조약", difficulty: "하" },
+                    { text: "조선 건국 동맹", difficulty: "중" },
+                    { text: "몽골의 1차 침입", difficulty: "중" },
+                    { text: "방곡령", difficulty: "중" },
+                    { text: "병자호란", difficulty: "하" },
+                    { text: "서원 철폐", difficulty: "중" },
+                    { text: "광주 학생 항일 운동", difficulty: "중" },
+                    { text: "노비안검법", difficulty: "중" },
+                    { text: "안시성 싸움", difficulty: "상" },
+                    { text: "한국광복군", difficulty: "중" },
+                    { text: "기묘사화", difficulty: "중" },
+                    { text: "3·1 운동", difficulty: "하" },
+                    { text: "미쓰야 협정", difficulty: "상" },
+                    { text: "수선사 결사", difficulty: "중" },
+                    { text: "탕평책", difficulty: "중" },
+                    { text: "삼별초 항쟁", difficulty: "중" }
+                ]
+            },
+            {
+                id: 4,
+                name: "최고야",
+                words: [
+                    { text: "전시과", difficulty: "상" },
+                    { text: "세도 정치", difficulty: "중" },
+                    { text: "조·미 수호 통상 조약", difficulty: "중" },
+                    { text: "귀주대첩", difficulty: "중" },
+                    { text: "임진왜란", difficulty: "하" },
+                    { text: "국가 총동원법", difficulty: "중" },
+                    { text: "을사늑약", difficulty: "중" },
+                    { text: "보안회", difficulty: "중" },
+                    { text: "고조선", difficulty: "하" },
+                    { text: "상평통보 유통", difficulty: "중" },
+                    { text: "조선어 학회 사건", difficulty: "중" },
+                    { text: "무신정변", difficulty: "중" },
+                    { text: "카이로 회담", difficulty: "상" },
+                    { text: "훈구와 사림 대립", difficulty: "중" },
+                    { text: "위화도 회군", difficulty: "중" },
+                    { text: "광복", difficulty: "하" },
+                    { text: "관산성 전투", difficulty: "상" },
+                    { text: "대한제국 수립", difficulty: "중" },
+                    { text: "의정부서사제", difficulty: "중" },
+                    { text: "봉오동 전투", difficulty: "중" }
+                ]
+            },
+            {
+                id: 5,
+                name: "배고파",
+                words: [
+                    { text: "만적의 난", difficulty: "상" },
+                    { text: "사창제", difficulty: "중" },
+                    { text: "아관파천", difficulty: "중" },
+                    { text: "여진 정벌", difficulty: "중" },
+                    { text: "갑오개혁", difficulty: "하" },
+                    { text: "산미 증식 계획", difficulty: "중" },
+                    { text: "강화도 천도", difficulty: "중" },
+                    { text: "단발령", difficulty: "중" },
+                    { text: "3·1 운동", difficulty: "하" },
+                    { text: "6조직계제", difficulty: "중" },
+                    { text: "한·일 병합 조약", difficulty: "중" },
+                    { text: "백제 부흥 운동", difficulty: "중" },
+                    { text: "기유약조", difficulty: "상" },
+                    { text: "우금치 전투", difficulty: "중" },
+                    { text: "영정법", difficulty: "중" },
+                    { text: "병자호란", difficulty: "하" },
+                    { text: "백강 전투", difficulty: "상" },
+                    { text: "독립문 건립", difficulty: "중" },
+                    { text: "과전법 체제", difficulty: "중" },
+                    { text: "호포제", difficulty: "중" }
+                ]
+            },
+            {
+                id: 6,
+                name: "졸업",
+                words: [
+                    { text: "도평의사사", difficulty: "상" },
+                    { text: "사림 성장", difficulty: "중" },
+                    { text: "제물포 조약", difficulty: "중" },
+                    { text: "발해 건국", difficulty: "중" },
+                    { text: "임진왜란", difficulty: "하" },
+                    { text: "보천보 전투", difficulty: "중" },
+                    { text: "무신정권 수립", difficulty: "중" },
+                    { text: "신흥무관학교", difficulty: "중" },
+                    { text: "고조선", difficulty: "하" },
+                    { text: "거란의 1차 침입", difficulty: "중" },
+                    { text: "광무개혁", difficulty: "중" },
+                    { text: "진주 농민 봉기", difficulty: "중" },
+                    { text: "조·청 상민 수륙 무역 장정", difficulty: "상" },
+                    { text: "황산벌 전투", difficulty: "중" },
+                    { text: "집강소", difficulty: "중" },
+                    { text: "강화도 조약", difficulty: "하" },
+                    { text: "매소성 전투", difficulty: "상" },
+                    { text: "한성순보 발간", difficulty: "중" },
+                    { text: "전시과 체제", difficulty: "중" },
+                    { text: "병인박해", difficulty: "중" }
+                ]
+            },
+            {
+                id: 7,
+                name: "축하해",
+                words: [
+                    { text: "위화도 회군", difficulty: "상" },
+                    { text: "영정법 시행", difficulty: "중" },
+                    { text: "애국계몽운동", difficulty: "중" },
+                    { text: "발해 멸망", difficulty: "중" },
+                    { text: "광복", difficulty: "하" },
+                    { text: "황민화 정책", difficulty: "중" },
+                    { text: "원 간섭기", difficulty: "중" },
+                    { text: "대한매일신보", difficulty: "중" },
+                    { text: "3·1 운동", difficulty: "하" },
+                    { text: "한국독립군", difficulty: "중" },
+                    { text: "신라 멸망", difficulty: "중" },
+                    { text: "당쟁 심화", difficulty: "중" },
+                    { text: "포츠담 선언", difficulty: "상" },
+                    { text: "삼별초의 항쟁", difficulty: "중" },
+                    { text: "조·일 수호 조규", difficulty: "중" },
+                    { text: "임진왜란", difficulty: "하" },
+                    { text: "관산성 전투", difficulty: "상" },
+                    { text: "보안회 활동", difficulty: "중" },
+                    { text: "노비안검법 시행", difficulty: "중" },
+                    { text: "갑신정변 주도", difficulty: "중" }
+                ]
+            }
+        ];
+
+        // 데이터 분리 저장을 위한 독립된 localStorage 키
+        const LEGACY_STORAGE_KEY = "korean_history_speed_quiz_v4_final"; // 선생님이 기존에 15개로 편집해 두신 저장소 키
+        const WORDS_STORAGE_KEY = "korean_history_speed_quiz_words_v5";
+        const SCORES_STORAGE_KEY = "korean_history_speed_quiz_scores_v5";
+
+        /**
+         * 2. 애플리케이션 상태 관리
+         */
+        let quizData = [];
+        let teamScores = {}; // { [teamId]: { score: number, passCount: number, elapsedSec: number, completed: boolean } }
+        let currentTeamIndex = 0;
+        let currentWordIndex = 0;
+        let showDifficulty = false;
+
+        // 현재 진행 중인 게임 세션 상태
+        let sessionScore = 0;
+        let sessionPassCount = 0;
+        let actionHistory = []; // 되돌리기(Undo)용 스택: { prevWordIndex, type: 'correct' | 'pass' }
+
+        // 타이머 상태
+        let defaultDurationSec = 180; // 기본 3분 (180초)
+        let remainingSec = 180;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let soundEnabled = true;
+
+        // 편집 모달 임시 상태
+        let editingData = [];
+        let editorActiveTab = 0;
+
+        /**
+         * 3. 데이터 분리 로드 및 저장 (localStorage + 기존 v4 데이터 자동 마이그레이션)
+         */
+        function loadQuizData() {
+            try {
+                // 1순위: 현재 버전(v5) 키워드 저장소 확인
+                const savedWords = localStorage.getItem(WORDS_STORAGE_KEY);
+                if (savedWords) {
+                    const parsed = JSON.parse(savedWords);
+                    if (Array.isArray(parsed) && parsed.length === 7) {
+                        quizData = parsed;
+                        return;
+                    }
+                }
+
+                // 2순위: 기존 버전(v4_final)에 선생님이 15개로 편집해 두신 데이터가 있으면 자동 이관
+                const legacySaved = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (legacySaved) {
+                    const parsedLegacy = JSON.parse(legacySaved);
+                    if (Array.isArray(parsedLegacy) && parsedLegacy.length === 7) {
+                        quizData = parsedLegacy;
+                        saveQuizDataToStorage(); // v5 키워드 저장소에 즉시 이관 저장
+                        setTimeout(() => {
+                            showToast("📂 기존에 편집해 두신 15개 키워드 목록을 자동으로 불러왔습니다!");
+                        }, 400);
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error("키워드 데이터 로드 실패:", e);
+            }
+            // 3순위: 저장된 데이터가 전혀 없는 경우 기본 데이터 사용
+            quizData = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
+        }
+
+        function saveQuizDataToStorage() {
+            try {
+                localStorage.setItem(WORDS_STORAGE_KEY, JSON.stringify(quizData));
+            } catch (e) {
+                console.error("키워드 데이터 저장 실패:", e);
+                showToast("저장 공간 오류로 키워드 저장에 실패했습니다.");
+            }
+        }
+
+        function loadTeamScores() {
+            try {
+                const savedScores = localStorage.getItem(SCORES_STORAGE_KEY);
+                if (savedScores) {
+                    const parsed = JSON.parse(savedScores);
+                    if (parsed && typeof parsed === "object") {
+                        teamScores = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error("점수 데이터 로드 실패:", e);
+            }
+            teamScores = {};
+        }
+
+        function saveTeamScoresToStorage() {
+            try {
+                localStorage.setItem(SCORES_STORAGE_KEY, JSON.stringify(teamScores));
+            } catch (e) {
+                console.error("점수 데이터 저장 실패:", e);
+            }
+        }
+
+        function resetAllTeamScores() {
+            showConfirmDialog(
+                "모둠별 점수 및 시간 기록 초기화",
+                "모든 모둠의 점수와 소요 시간 기록만 초기화됩니다. 선생님이 편집하신 퀴즈 키워드 목록은 삭제되지 않고 그대로 유지됩니다. 초기화하시겠습니까?",
+                () => {
+                    teamScores = {};
+                    localStorage.removeItem(SCORES_STORAGE_KEY);
+                    renderHomeScreen();
+                    showToast("🔄 모든 모둠의 점수 및 시간 기록이 초기화되었습니다. (키워드 목록 유지됨)");
+                },
+                "초기화하기"
+            );
+        }
+
+        /**
+         * 4. 웹 오디오 API 기반 알림음 생성 (외부 사운드 파일 불필요)
+         */
+        function playBeepSound(type = "end") {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === "end") {
+                    // 종료 알림음 (띠-띠-띠-)
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(880, ctx.currentTime);
+                    osc.frequency.setValueAtTime(660, ctx.currentTime + 0.25);
+                    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.5);
+
+                    gain.gain.setValueAtTime(0.35, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.85);
+
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.85);
+                } else if (type === "correct") {
+                    // 정답 효과음 (경쾌한 딩동)
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08); // A5
+                    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.24);
+                } else if (type === "pass") {
+                    // 패스 효과음 (짧은 하강음)
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(360, ctx.currentTime);
+                    osc.frequency.setValueAtTime(280, ctx.currentTime + 0.07);
+                    gain.gain.setValueAtTime(0.16, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.16);
+                } else if (type === "tick") {
+                    // 카운트다운 틱음
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(600, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.08);
+                }
+            } catch (e) {
+                // 오디오 컨텍스트 차단 시 무시
+            }
+        }
+
+        /**
+         * 5. 첫 화면(모둠 선택 카드 + 우측 상단 점수/순위 뱃지) 렌더링
+         */
+        const TEAM_COLORS = [
+            { badge: "bg-indigo-600", border: "hover:border-indigo-400", light: "bg-indigo-50 text-indigo-700" },
+            { badge: "bg-rose-600", border: "hover:border-rose-400", light: "bg-rose-50 text-rose-700" },
+            { badge: "bg-emerald-600", border: "hover:border-emerald-400", light: "bg-emerald-50 text-emerald-700" },
+            { badge: "bg-amber-600", border: "hover:border-amber-400", light: "bg-amber-50 text-amber-700" },
+            { badge: "bg-sky-600", border: "hover:border-sky-400", light: "bg-sky-50 text-sky-700" },
+            { badge: "bg-purple-600", border: "hover:border-purple-400", light: "bg-purple-50 text-purple-700" },
+            { badge: "bg-teal-600", border: "hover:border-teal-400", light: "bg-teal-50 text-teal-700" }
+        ];
+
+        function calculateTeamRanks() {
+            const completedList = Object.entries(teamScores)
+                .filter(([, record]) => record && record.completed)
+                .map(([teamId, record]) => ({
+                    teamId: Number(teamId),
+                    score: record.score || 0,
+                    elapsedSec: record.elapsedSec ?? 9999
+                }));
+
+            // 점수 내림차순, 동점 시 소요 시간 오름차순 정렬
+            completedList.sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.elapsedSec - b.elapsedSec;
+            });
+
+            const rankMap = {};
+            completedList.forEach((item, index) => {
+                rankMap[item.teamId] = index + 1;
+            });
+            return rankMap;
+        }
+
+        function renderHomeScreen() {
+            const grid = document.getElementById("team-grid");
+            grid.innerHTML = "";
+            const rankMap = calculateTeamRanks();
+
+            // 하단 안내 문구의 단어 수를 실제 데이터 개수에 맞춰 동적 표기
+            const firstCount = quizData[0] ? quizData[0].words.length : 15;
+            const isUniformCount = quizData.every(t => t.words.length === firstCount);
+            const guideEl = document.getElementById("home-word-count-guide");
+            if (guideEl) {
+                guideEl.innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                    ${isUniformCount ? `각 모둠별 ${firstCount}문제 구성` : "모둠별 맞춤형 한국사 키워드 구성"}
+                `;
+            }
+
+            quizData.forEach((team, idx) => {
+                const color = TEAM_COLORS[idx % TEAM_COLORS.length];
+                const count = team.words.length;
+                const record = teamScores[team.id];
+                const isCompleted = record && record.completed;
+                const rank = rankMap[team.id];
+
+                let medalIcon = "";
+                let badgeStyle = "bg-emerald-600 text-white border-emerald-700";
+                if (rank === 1) {
+                    medalIcon = "🥇 ";
+                    badgeStyle = "bg-amber-400 text-slate-900 border-amber-500";
+                } else if (rank === 2) {
+                    medalIcon = "🥈 ";
+                    badgeStyle = "bg-slate-200 text-slate-800 border-slate-300";
+                } else if (rank === 3) {
+                    medalIcon = "🥉 ";
+                    badgeStyle = "bg-orange-200 text-orange-900 border-orange-300";
+                }
+
+                const scoreBadgeHtml = isCompleted
+                    ? `
+                        <div class="absolute top-3.5 right-3.5 flex flex-col items-end gap-1">
+                            <span class="px-3 py-1 rounded-xl ${badgeStyle} border font-black text-xs sm:text-sm shadow-sm">
+                                ${medalIcon}${record.score}점 / ${count}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 font-mono font-bold text-[11px]">
+                                ⏱ ${formatTime(record.elapsedSec)}
+                            </span>
+                        </div>
+                    `
+                    : `
+                        <div class="absolute top-3.5 right-3.5">
+                            <span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs">
+                                대기 중
+                            </span>
+                        </div>
+                    `;
+
+                const card = document.createElement("button");
+                card.type = "button";
+                card.className = `relative group bg-white rounded-3xl p-6 pt-8 border-2 ${isCompleted ? "border-emerald-300 bg-emerald-50/15" : "border-slate-200"} ${color.border} shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col items-center text-center active:scale-[0.98] cursor-pointer`;
+                card.onclick = () => startQuizForTeam(idx);
+
+                card.innerHTML = `
+                    ${scoreBadgeHtml}
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl ${color.badge} text-white font-black text-3xl sm:text-4xl flex items-center justify-center shadow-md mb-4 group-hover:scale-110 transition-transform">
+                        ${team.id}
+                    </div>
+                    <h3 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2 tracking-tight">
+                        ${escapeHtml(team.name)}
+                    </h3>
+                    <div class="mt-auto pt-3 w-full flex items-center justify-between border-t border-slate-100 text-xs sm:text-sm font-bold">
+                        <span class="px-2.5 py-1 rounded-lg ${color.light}">
+                            총 ${count}단어
+                        </span>
+                        <span class="text-slate-500 group-hover:text-indigo-600 flex items-center gap-1 transition-colors">
+                            ${isCompleted ? "다시 도전" : "시작하기"}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /**
+         * 6. 퀴즈 진행 화면 및 실시간 점수/패스/되돌리기 제어
+         */
+        function startQuizForTeam(teamIdx) {
+            const team = quizData[teamIdx];
+            if (!team || team.words.length === 0) {
+                showAlertDialog("단어 없음", "해당 모둠에 등록된 퀴즈 단어가 없습니다. [퀴즈 편집]에서 단어를 추가해주세요.");
+                return;
+            }
+
+            currentTeamIndex = teamIdx;
+            currentWordIndex = 0;
+            sessionScore = 0;
+            sessionPassCount = 0;
+            actionHistory = [];
+
+            // 화면 전환
+            document.getElementById("screen-home").classList.add("hidden");
+            document.getElementById("screen-quiz").classList.remove("hidden");
+            document.getElementById("modal-result").classList.add("hidden");
+
+            // 모둠 헤더 업데이트
+            const color = TEAM_COLORS[teamIdx % TEAM_COLORS.length];
+            const numBadge = document.getElementById("quiz-team-number");
+            numBadge.textContent = team.id;
+            numBadge.className = `w-9 h-9 rounded-xl ${color.badge} text-white font-black text-lg flex items-center justify-center shadow-sm`;
+            document.getElementById("quiz-team-name").textContent = team.name;
+
+            // 타이머 및 점수 UI 초기화
+            resetTimer();
+            updateLiveScoreUI(false);
+            renderCurrentWord();
+        }
+
+        function returnToHome() {
+            pauseTimer();
+            document.getElementById("timer-settings-panel").classList.add("hidden");
+            document.getElementById("modal-result").classList.add("hidden");
+            document.getElementById("screen-quiz").classList.add("hidden");
+            document.getElementById("screen-home").classList.remove("hidden");
+            renderHomeScreen();
+        }
+
+        function updateLiveScoreUI(animate = false) {
+            const countEl = document.getElementById("live-score-count");
+            const boxEl = document.getElementById("live-score-box");
+            countEl.textContent = sessionScore;
+
+            if (animate) {
+                boxEl.classList.remove("score-bump");
+                void boxEl.offsetWidth;
+                boxEl.classList.add("score-bump");
+            }
+
+            // 패스 카운트 뱃지 업데이트
+            const passBadge = document.getElementById("card-badge-pass");
+            if (sessionPassCount > 0) {
+                passBadge.textContent = `패스 ${sessionPassCount}회`;
+                passBadge.classList.remove("hidden");
+            } else {
+                passBadge.classList.add("hidden");
+            }
+
+            // 되돌리기 버튼 활성화 여부
+            document.getElementById("btn-undo-action").disabled = (actionHistory.length === 0);
+        }
+
+        function renderCurrentWord() {
+            const team = quizData[currentTeamIndex];
+            const total = team.words.length;
+            if (currentWordIndex >= total) currentWordIndex = total - 1;
+            if (currentWordIndex < 0) currentWordIndex = 0;
+
+            const wordObj = team.words[currentWordIndex];
+
+            // 진행 카운터 및 프로그레스 바
+            document.getElementById("quiz-current-idx").textContent = currentWordIndex + 1;
+            document.getElementById("quiz-total-count").textContent = total;
+            const percent = ((currentWordIndex + 1) / total) * 100;
+            document.getElementById("quiz-progress-bar").style.width = `${percent}%`;
+
+            // 상단 제시어 번호
+            document.getElementById("card-badge-number").textContent = `제시어 #${currentWordIndex + 1}`;
+
+            // 난이도 뱃지
+            const diffBadge = document.getElementById("card-badge-difficulty");
+            diffBadge.textContent = `난이도: ${wordObj.difficulty}`;
+            diffBadge.className = `px-3.5 py-1 rounded-full font-extrabold text-xs sm:text-sm ${showDifficulty ? "" : "hidden"}`;
+            if (wordObj.difficulty === "상") {
+                diffBadge.classList.add("bg-rose-100", "text-rose-700");
+            } else if (wordObj.difficulty === "하") {
+                diffBadge.classList.add("bg-emerald-100", "text-emerald-700");
+            } else {
+                diffBadge.classList.add("bg-amber-100", "text-amber-700");
+            }
+
+            // 중앙 대형 키워드 애니메이션 갱신
+            const wordEl = document.getElementById("quiz-word-display");
+            wordEl.classList.remove("word-pop");
+            void wordEl.offsetWidth; // 리플로우 트리거
+            wordEl.textContent = wordObj.text;
+            wordEl.classList.add("word-pop");
+
+            // 마지막 문제 여부에 따른 버튼 문구 안내
+            const correctText = document.getElementById("text-correct-word");
+            if (currentWordIndex === total - 1) {
+                correctText.textContent = "정답! (종료)";
+            } else {
+                correctText.textContent = "정답!";
+            }
+
+            updateLiveScoreUI(false);
+        }
+
+        function handleCorrectWord() {
+            const team = quizData[currentTeamIndex];
+            const total = team.words.length;
+
+            actionHistory.push({
+                prevWordIndex: currentWordIndex,
+                type: "correct"
+            });
+
+            sessionScore++;
+            playBeepSound("correct");
+            updateLiveScoreUI(true);
+
+            if (currentWordIndex < total - 1) {
+                currentWordIndex++;
+                renderCurrentWord();
+            } else {
+                finishTeamQuiz();
+            }
+        }
+
+        function handlePassWord() {
+            const team = quizData[currentTeamIndex];
+            const total = team.words.length;
+
+            actionHistory.push({
+                prevWordIndex: currentWordIndex,
+                type: "pass"
+            });
+
+            sessionPassCount++;
+            playBeepSound("pass");
+            updateLiveScoreUI(false);
+
+            if (currentWordIndex < total - 1) {
+                currentWordIndex++;
+                renderCurrentWord();
+            } else {
+                finishTeamQuiz();
+            }
+        }
+
+        function handleUndoAction() {
+            if (actionHistory.length === 0) return;
+
+            const lastAction = actionHistory.pop();
+            if (lastAction.type === "correct" && sessionScore > 0) {
+                sessionScore--;
+            } else if (lastAction.type === "pass" && sessionPassCount > 0) {
+                sessionPassCount--;
+            }
+
+            currentWordIndex = lastAction.prevWordIndex;
+            renderCurrentWord();
+            showToast("↩ 직전 처리가 취소되었습니다.");
+        }
+
+        function finishTeamQuiz() {
+            pauseTimer();
+            const team = quizData[currentTeamIndex];
+            const total = team.words.length;
+            const elapsedSec = Math.max(0, defaultDurationSec - remainingSec);
+
+            // 해당 모둠의 점수 및 소요 시간 기록 저장
+            teamScores[team.id] = {
+                score: sessionScore,
+                passCount: sessionPassCount,
+                elapsedSec: elapsedSec,
+                completed: true
+            };
+            saveTeamScoresToStorage();
+
+            // 결과 모달 데이터 바인딩 및 표시
+            document.getElementById("result-team-label").textContent = `${team.id}모둠 · ${team.name}`;
+            document.getElementById("result-score-num").textContent = sessionScore;
+            document.getElementById("result-total-sub").textContent = `총 ${total}문제 중 정답`;
+            document.getElementById("result-elapsed-time").textContent = formatTime(elapsedSec);
+            document.getElementById("result-pass-sub").textContent = `패스 ${sessionPassCount}회`;
+
+            document.getElementById("modal-result").classList.remove("hidden");
+        }
+
+        /**
+         * 7. 타이머 로직
+         */
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }
+
+        function updateTimerDisplay() {
+            const timerText = document.getElementById("timer-text");
+            const timeOverBanner = document.getElementById("time-over-banner");
+            const cardContainer = document.getElementById("quiz-card-container");
+
+            timerText.textContent = formatTime(remainingSec);
+
+            // 색상 및 경고 효과
+            timerText.classList.remove("text-slate-800", "text-amber-600", "text-rose-600", "timer-urgent");
+            cardContainer.classList.remove("border-slate-200", "border-amber-400", "border-rose-500", "bg-rose-50/30");
+
+            if (remainingSec === 0) {
+                timerText.classList.add("text-rose-600");
+                cardContainer.classList.add("border-rose-500", "bg-rose-50/30");
+                timeOverBanner.classList.remove("hidden");
+            } else if (remainingSec <= 30) {
+                timerText.classList.add("text-rose-600", "timer-urgent");
+                cardContainer.classList.add("border-amber-400");
+                timeOverBanner.classList.add("hidden");
+            } else {
+                timerText.classList.add("text-slate-800");
+                cardContainer.classList.add("border-slate-200");
+                timeOverBanner.classList.add("hidden");
+            }
+        }
+
+        function startTimer() {
+            if (isTimerRunning) return;
+            if (remainingSec <= 0) {
+                remainingSec = defaultDurationSec;
+            }
+            isTimerRunning = true;
+            document.getElementById("btn-timer-start").classList.add("hidden");
+            document.getElementById("btn-timer-pause").classList.remove("hidden");
+            document.getElementById("timer-settings-panel").classList.add("hidden");
+
+            timerInterval = setInterval(() => {
+                if (remainingSec > 0) {
+                    remainingSec--;
+                    updateTimerDisplay();
+
+                    if (remainingSec <= 5 && remainingSec > 0) {
+                        playBeepSound("tick");
+                    } else if (remainingSec === 0) {
+                        pauseTimer();
+                        playBeepSound("end");
+                    }
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById("btn-timer-pause").classList.add("hidden");
+            document.getElementById("btn-timer-start").classList.remove("hidden");
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            remainingSec = defaultDurationSec;
+            updateTimerDisplay();
+        }
+
+        function setCustomTimerDuration(seconds) {
+            if (seconds < 5) seconds = 5;
+            if (seconds > 3599) seconds = 3599;
+            defaultDurationSec = seconds;
+            resetTimer();
+            updatePresetButtonsUI(seconds);
+            showToast(`타이머 시간이 ${formatTime(seconds)}로 설정되었습니다.`);
+        }
+
+        function updatePresetButtonsUI(activeSec) {
+            document.querySelectorAll(".preset-time-btn").forEach(btn => {
+                const sec = parseInt(btn.dataset.preset, 10);
+                if (sec === activeSec) {
+                    btn.className = "preset-time-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-xs transition";
+                } else {
+                    btn.className = "preset-time-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-xs transition";
+                }
+            });
+            document.getElementById("input-custom-min").value = Math.floor(activeSec / 60);
+            document.getElementById("input-custom-sec").value = activeSec % 60;
+        }
+
+        /**
+         * 8. 퀴즈 편집 모달 로직
+         */
+        function openEditorModal() {
+            if (isTimerRunning) pauseTimer();
+
+            editingData = JSON.parse(JSON.stringify(quizData));
+            editorActiveTab = document.getElementById("screen-quiz").classList.contains("hidden") ? 0 : currentTeamIndex;
+
+            renderEditorTabs();
+            renderEditorWordList();
+            document.getElementById("modal-editor").classList.remove("hidden");
+        }
+
+        function closeEditorModal() {
+            document.getElementById("modal-editor").classList.add("hidden");
+        }
+
+        function renderEditorTabs() {
+            const tabsContainer = document.getElementById("editor-tabs");
+            tabsContainer.innerHTML = "";
+
+            editingData.forEach((team, idx) => {
+                const isActive = idx === editorActiveTab;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = isActive
+                    ? "px-4 py-2.5 rounded-t-xl bg-indigo-600 text-white font-black text-xs sm:text-sm whitespace-nowrap transition shadow-xs"
+                    : "px-4 py-2.5 rounded-t-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs sm:text-sm whitespace-nowrap transition";
+                btn.textContent = `${team.id}. ${team.name} (${team.words.length})`;
+                btn.onclick = () => {
+                    editorActiveTab = idx;
+                    renderEditorTabs();
+                    renderEditorWordList();
+                };
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function renderEditorWordList() {
+            const team = editingData[editorActiveTab];
+            const listContainer = document.getElementById("editor-word-list");
+            listContainer.innerHTML = "";
+
+            let high = 0, mid = 0, low = 0;
+            team.words.forEach(w => {
+                if (w.difficulty === "상") high++;
+                else if (w.difficulty === "하") low++;
+                else mid++;
+            });
+            document.getElementById("editor-team-summary").textContent =
+                `[${team.id}. ${team.name}] 총 ${team.words.length}개 단어 (상 ${high} · 중 ${mid} · 하 ${low})`;
+
+            if (team.words.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-12 text-slate-400 font-bold">
+                        등록된 단어가 없습니다. 위 입력창에서 새 단어를 추가해주세요.
+                    </div>
+                `;
+                return;
+            }
+
+            team.words.forEach((wordObj, wIdx) => {
+                const row = document.createElement("div");
+                row.className = "flex items-center gap-2 sm:gap-3 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs hover:border-indigo-300 transition";
+
+                row.innerHTML = `
+                    <span class="w-7 text-center font-black text-xs sm:text-sm text-slate-400 shrink-0">
+                        ${wIdx + 1}
+                    </span>
+                    <input type="text" value="${escapeHtml(wordObj.text)}" data-widx="${wIdx}"
+                        class="edit-word-input flex-1 px-3 py-1.5 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none font-bold text-sm sm:text-base text-slate-800">
+                    <select data-widx="${wIdx}"
+                        class="edit-diff-select px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-bold text-xs sm:text-sm text-slate-700 focus:outline-none">
+                        <option value="하" ${wordObj.difficulty === "하" ? "selected" : ""}>하</option>
+                        <option value="중" ${wordObj.difficulty === "중" ? "selected" : ""}>중</option>
+                        <option value="상" ${wordObj.difficulty === "상" ? "selected" : ""}>상</option>
+                    </select>
+                    <button type="button" data-widx="${wIdx}" title="단어 삭제"
+                        class="delete-word-btn p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+                listContainer.appendChild(row);
+            });
+
+            listContainer.querySelectorAll(".edit-word-input").forEach(input => {
+                input.addEventListener("input", (e) => {
+                    const idx = parseInt(e.target.dataset.widx, 10);
+                    editingData[editorActiveTab].words[idx].text = e.target.value;
+                });
+            });
+
+            listContainer.querySelectorAll(".edit-diff-select").forEach(select => {
+                select.addEventListener("change", (e) => {
+                    const idx = parseInt(e.target.dataset.widx, 10);
+                    editingData[editorActiveTab].words[idx].difficulty = e.target.value;
+                    renderEditorWordList();
+                });
+            });
+
+            listContainer.querySelectorAll(".delete-word-btn").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const idx = parseInt(e.currentTarget.dataset.widx, 10);
+                    editingData[editorActiveTab].words.splice(idx, 1);
+                    renderEditorTabs();
+                    renderEditorWordList();
+                });
+            });
+        }
+
+        function addNewWordInEditor() {
+            const input = document.getElementById("input-new-word");
+            const diffSelect = document.getElementById("select-new-difficulty");
+            const text = input.value.trim();
+
+            if (!text) {
+                showToast("추가할 키워드를 입력해주세요.");
+                input.focus();
+                return;
+            }
+
+            editingData[editorActiveTab].words.push({
+                text: text,
+                difficulty: diffSelect.value
+            });
+
+            input.value = "";
+            renderEditorTabs();
+            renderEditorWordList();
+
+            const listContainer = document.getElementById("editor-word-list");
+            listContainer.scrollTop = listContainer.scrollHeight;
+            showToast(`'${text}' 단어가 추가되었습니다.`);
+        }
+
+        function saveEditedData() {
+            for (let i = 0; i < editingData.length; i++) {
+                editingData[i].words = editingData[i].words
+                    .map(w => ({ text: w.text.trim(), difficulty: w.difficulty }))
+                    .filter(w => w.text.length > 0);
+            }
+
+            quizData = JSON.parse(JSON.stringify(editingData));
+            saveQuizDataToStorage();
+            closeEditorModal();
+
+            renderHomeScreen();
+            if (!document.getElementById("screen-quiz").classList.contains("hidden")) {
+                const currentTeamWords = quizData[currentTeamIndex].words;
+                if (currentTeamWords.length === 0) {
+                    returnToHome();
+                } else {
+                    if (currentWordIndex >= currentTeamWords.length) {
+                        currentWordIndex = 0;
+                    }
+                    renderCurrentWord();
+                }
+            }
+
+            showToast("✅ 수정 내용이 저장되어 게임에 즉시 적용되었습니다!");
+        }
+
+        function restoreDefaultData() {
+            showConfirmDialog(
+                "초기 기본 데이터(20개) 복원",
+                "현재 편집 중인 키워드가 초기화되고, 앱 내장 기본 데이터(모둠당 20개)로 되돌아갑니다. 계속하시겠습니까?",
+                () => {
+                    editingData = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
+                    renderEditorTabs();
+                    renderEditorWordList();
+                    showToast("기본 데이터(20개)로 복원되었습니다. [수정 내용 저장]을 누르면 확정됩니다.");
+                },
+                "복원하기"
+            );
+        }
+
+        function importLegacyV4Data() {
+            try {
+                const legacySaved = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (!legacySaved) {
+                    showAlertDialog(
+                        "기존 데이터 없음",
+                        "이 브라우저에 이전에 저장된 v4 키워드 데이터(15개 목록)가 발견되지 않았습니다. 기존 백업.html을 여셨던 동일한 브라우저에서 실행해 주세요."
+                    );
+                    return;
+                }
+                const parsedLegacy = JSON.parse(legacySaved);
+                if (Array.isArray(parsedLegacy) && parsedLegacy.length === 7) {
+                    editingData = JSON.parse(JSON.stringify(parsedLegacy));
+                    renderEditorTabs();
+                    renderEditorWordList();
+                    showToast("✅ 기존에 편집해 두셨던 키워드 목록을 불러왔습니다! [수정 내용 저장]을 눌러주세요.");
+                } else {
+                    showAlertDialog("데이터 형식 오류", "기존 저장소의 데이터 형식을 읽을 수 없습니다.");
+                }
+            } catch (e) {
+                console.error("v4 데이터 불러오기 실패:", e);
+                showAlertDialog("불러오기 실패", "기존 데이터를 불러오는 중 오류가 발생했습니다.");
+            }
+        }
+
+        /**
+         * 9. 전체 화면 API 제어
+         */
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast("브라우저 환경에서 전체 화면 전환이 제한되었습니다.");
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        document.addEventListener("fullscreenchange", () => {
+            const isFs = !!document.fullscreenElement;
+            document.getElementById("icon-fs-enter").classList.toggle("hidden", isFs);
+            document.getElementById("icon-fs-exit").classList.toggle("hidden", !isFs);
+            const textEl = document.getElementById("text-fullscreen");
+            if (textEl) textEl.textContent = isFs ? "화면 축소" : "전체 화면";
+        });
+
+        /**
+         * 10. 커스텀 다이얼로그 및 유틸리티 (alert/confirm 대체)
+         */
+        function showAlertDialog(title, message) {
+            const modal = document.getElementById("modal-dialog");
+            document.getElementById("dialog-title").textContent = title;
+            document.getElementById("dialog-message").textContent = message;
+            const btnBox = document.getElementById("dialog-buttons");
+            btnBox.innerHTML = `
+                <button type="button" id="dialog-ok-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+                    확인
+                </button>
+            `;
+            modal.classList.remove("hidden");
+            document.getElementById("dialog-ok-btn").onclick = () => modal.classList.add("hidden");
+        }
+
+        function showConfirmDialog(title, message, onConfirm, confirmLabel = "확인") {
+            const modal = document.getElementById("modal-dialog");
+            document.getElementById("dialog-title").textContent = title;
+            document.getElementById("dialog-message").textContent = message;
+            const btnBox = document.getElementById("dialog-buttons");
+            btnBox.innerHTML = `
+                <button type="button" id="dialog-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+                    취소
+                </button>
+                <button type="button" id="dialog-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">
+                    ${escapeHtml(confirmLabel)}
+                </button>
+            `;
+            modal.classList.remove("hidden");
+            document.getElementById("dialog-cancel-btn").onclick = () => modal.classList.add("hidden");
+            document.getElementById("dialog-confirm-btn").onclick = () => {
+                modal.classList.add("hidden");
+                onConfirm();
+            };
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById("toast-notification");
+            toast.textContent = msg;
+            toast.classList.remove("opacity-0");
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("opacity-0");
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        /**
+         * 11. 이벤트 리스너 초기화
+         */
+        window.addEventListener("DOMContentLoaded", () => {
+            loadQuizData();
+            loadTeamScores();
+            renderHomeScreen();
+
+            // 상단 공통 버튼
+            document.getElementById("btn-reset-scores").addEventListener("click", resetAllTeamScores);
+            document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
+            document.getElementById("btn-open-editor").addEventListener("click", openEditorModal);
+
+            // 퀴즈 화면 네비게이션 및 정답/패스/되돌리기 액션
+            document.getElementById("btn-back-home").addEventListener("click", returnToHome);
+            document.getElementById("btn-undo-action").addEventListener("click", handleUndoAction);
+            document.getElementById("btn-pass-word").addEventListener("click", handlePassWord);
+            document.getElementById("btn-correct-word").addEventListener("click", handleCorrectWord);
+            document.getElementById("btn-finish-timeover").addEventListener("click", finishTeamQuiz);
+
+            // 결과 모달 버튼
+            document.getElementById("btn-result-retry").addEventListener("click", () => {
+                startQuizForTeam(currentTeamIndex);
+            });
+            document.getElementById("btn-result-home").addEventListener("click", returnToHome);
+
+            // 타이머 컨트롤
+            document.getElementById("btn-timer-start").addEventListener("click", startTimer);
+            document.getElementById("btn-timer-pause").addEventListener("click", pauseTimer);
+            document.getElementById("btn-timer-reset").addEventListener("click", resetTimer);
+
+            const toggleSettingsPanel = () => {
+                document.getElementById("timer-settings-panel").classList.toggle("hidden");
+            };
+            document.getElementById("btn-timer-setting").addEventListener("click", toggleSettingsPanel);
+            document.getElementById("btn-timer-display").addEventListener("click", toggleSettingsPanel);
+
+            document.querySelectorAll(".preset-time-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    setCustomTimerDuration(parseInt(btn.dataset.preset, 10));
+                });
+            });
+
+            document.getElementById("btn-apply-custom-time").addEventListener("click", () => {
+                const min = parseInt(document.getElementById("input-custom-min").value, 10) || 0;
+                const sec = parseInt(document.getElementById("input-custom-sec").value, 10) || 0;
+                setCustomTimerDuration(min * 60 + sec);
+            });
+
+            // 알림음 & 난이도 표시 토글
+            document.getElementById("btn-sound-toggle").addEventListener("click", () => {
+                soundEnabled = !soundEnabled;
+                document.getElementById("sound-icon").textContent = soundEnabled ? "🔊" : "🔇";
+                showToast(soundEnabled ? "알림음이 켜졌습니다." : "알림음이 꺼졌습니다.");
+            });
+
+            document.getElementById("btn-difficulty-toggle").addEventListener("click", (e) => {
+                showDifficulty = !showDifficulty;
+                e.target.textContent = showDifficulty ? "난이도: 표시" : "난이도: 숨김";
+                e.target.classList.toggle("bg-indigo-100", showDifficulty);
+                e.target.classList.toggle("text-indigo-700", showDifficulty);
+                renderCurrentWord();
+            });
+
+            // 편집 모달 이벤트
+            document.getElementById("btn-close-editor").addEventListener("click", closeEditorModal);
+            document.getElementById("btn-cancel-editor").addEventListener("click", closeEditorModal);
+            document.getElementById("btn-save-editor").addEventListener("click", saveEditedData);
+            document.getElementById("btn-import-v4").addEventListener("click", importLegacyV4Data);
+            document.getElementById("btn-restore-default").addEventListener("click", restoreDefaultData);
+            document.getElementById("btn-add-word").addEventListener("click", addNewWordInEditor);
+            document.getElementById("input-new-word").addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    addNewWordInEditor();
+                }
+            });
+
+            // 키보드 단축키 지원 (퀴즈 진행 화면 활성 시)
+            document.addEventListener("keydown", (e) => {
+                const isQuizVisible = !document.getElementById("screen-quiz").classList.contains("hidden");
+                const isEditorOpen = !document.getElementById("modal-editor").classList.contains("hidden");
+                const isDialogOpen = !document.getElementById("modal-dialog").classList.contains("hidden");
+                const isResultOpen = !document.getElementById("modal-result").classList.contains("hidden");
+
+                if (!isQuizVisible || isEditorOpen || isDialogOpen || isResultOpen) return;
+                if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+
+                if (e.key === "ArrowRight" || e.key === " ") {
+                    e.preventDefault();
+                    handleCorrectWord();
+                } else if (e.key === "p" || e.key === "P" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    handlePassWord();
+                } else if (e.key === "Backspace" || e.key === "z" || e.key === "Z" || e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    handleUndoAction();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
